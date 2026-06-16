@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界美食熱量大挑戰</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --ink:#2b2118; --line:#d8c9ad; --shadow:rgba(60,40,15,.18);
+    --c-tw:#e88b3c; --c-jp:#cf5b4c; --c-am:#3f7fae; --c-eu:#5b9a52;
+    --c-score:#a86bbf;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    color:var(--ink);background:
+      radial-gradient(circle at 18% 12%,#fffdf7 0,transparent 45%),
+      linear-gradient(135deg,#f4ecdb 0%,#ece0c6 100%);min-height:100vh}
+  .wrap{max-width:1040px;margin:0 auto;padding:26px 18px 80px}
+  header{text-align:center;margin-bottom:26px}
+  .kicker{display:inline-block;font-size:13px;letter-spacing:.32em;color:#9a7d4a;
+    border:1px solid var(--line);border-radius:30px;padding:5px 16px;margin-bottom:14px;background:#fff8eb}
+  h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:.04em;line-height:1.15}
+  h1 .em{color:var(--c-jp)}
+  .sub{margin-top:10px;color:#7a6644;font-size:15px}
+  .panel{background:#fffdf8;border:1px solid var(--line);border-radius:18px;
+    padding:22px;box-shadow:0 10px 30px -18px var(--shadow);margin-bottom:22px}
+  .panel h2{font-size:17px;letter-spacing:.05em;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .panel h2::before{content:"";width:10px;height:18px;background:var(--c-tw);border-radius:3px;display:inline-block}
+  .grid{display:grid;gap:16px}
+  @media(min-width:640px){.grid.cols2{grid-template-columns:1fr 1fr}}
+  .field label{display:block;font-size:13px;font-weight:700;color:#6b5836;margin-bottom:7px}
+  select,input[type=number]{width:100%;padding:11px 13px;border:1px solid var(--line);
+    border-radius:11px;background:#fff;font-size:15px;font-family:inherit;color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{cursor:pointer;user-select:none;border:2px solid var(--line);border-radius:30px;
+    padding:9px 16px;font-size:14px;font-weight:700;background:#fff;transition:.15s;min-height:44px;display:flex;align-items:center}
+  .chip[data-on="1"]{color:#fff;border-color:transparent}
+  .chip.tw[data-on="1"]{background:var(--c-tw)}
+  .chip.jp[data-on="1"]{background:var(--c-jp)}
+  .chip.am[data-on="1"]{background:var(--c-am)}
+  .chip.eu[data-on="1"]{background:var(--c-eu)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .seg button{flex:1;border:none;background:#fff;padding:11px 4px;font-size:14px;font-weight:700;
+    cursor:pointer;font-family:inherit;color:#8a7350;min-height:44px}
+  .seg button[data-on="1"]{background:var(--ink);color:#fff}
+  .check{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:700;
+    color:#6b5836;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:#fff;min-height:48px}
+  .check input{width:20px;height:20px;accent-color:var(--c-tw)}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+  .btn{cursor:pointer;border:none;border-radius:13px;padding:14px 24px;font-size:15px;font-weight:800;
+    font-family:inherit;letter-spacing:.05em;transition:.15s;min-height:50px}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--c-tw);color:#fff;box-shadow:0 8px 18px -8px var(--c-tw)}
+  .btn.dark{background:var(--ink);color:#fff}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.play{background:var(--c-score);color:#fff;box-shadow:0 8px 18px -8px var(--c-score)}
+  .hint{font-size:12.5px;color:#9a8662;margin-top:8px;line-height:1.6}
+  .credit{text-align:center;color:#9a8662;font-size:13px;margin-top:30px;letter-spacing:.04em}
+  #preview{display:none}
+  .pvbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .pvbar .nav{display:flex;gap:8px;align-items:center}
+  .pvbar .nav button{border:1px solid var(--line);background:#fff;border-radius:9px;width:40px;height:40px;
+    font-size:18px;cursor:pointer;font-weight:800;color:var(--ink)}
+  .pageinfo{font-size:14px;font-weight:700;color:#6b5836}
+  .sheet-host{overflow:auto;border:1px dashed var(--line);border-radius:14px;padding:14px;background:#e9ddc4}
+  .sheet{width:794px;min-height:1123px;background:#fff;margin:0 auto;padding:34px 30px;
+    box-shadow:0 6px 24px -10px var(--shadow)}
+  .sheet-head{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:20px}
+  .sheet-head .t{font-size:22px;font-weight:800;letter-spacing:.04em}
+  .sheet-head .p{font-size:12px;color:#8a7350}
+  .sheet-note{font-size:12px;color:#8a7350;margin-bottom:14px}
+
+  /* ===== FOLD CARDS ===== */
+  .foldgrid{display:grid;gap:14px}
+  .foldgrid.sz-S{grid-template-columns:repeat(2,1fr);gap:10px}
+  .foldgrid.sz-M{grid-template-columns:repeat(2,1fr)}
+  .foldgrid.sz-L{grid-template-columns:repeat(2,1fr)}
+  .foldcard{border:2.5px solid var(--ink);border-radius:14px;overflow:hidden;
+    display:flex;flex-direction:column;position:relative;background:#fff}
+  .foldcard .foldline{position:absolute;left:0;right:0;top:50%;border-top:2px dashed #b8a47e;z-index:3}
+  .foldcard .foldtag{position:absolute;top:50%;right:8px;transform:translateY(-50%);
+    font-size:10px;color:#b8a47e;background:#fff;padding:0 5px;z-index:4;font-weight:700}
+  .foldcard .half{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px}
+  .foldcard .half.kcal{transform:rotate(180deg)}
+  .foldcard .cat{font-weight:800;letter-spacing:.05em;color:#fff;border-radius:20px;padding:3px 12px}
+  
+  .foldcard.tw .cat{background:var(--c-tw)}
+  .foldcard.jp .cat{background:var(--c-jp)}
+  .foldcard.am .cat{background:var(--c-am)}
+  .foldcard.eu .cat{background:var(--c-eu)}
+  
+  .foldcard .emoji{line-height:1}
+  .foldcard .name{font-weight:800;letter-spacing:.02em;color:var(--ink)}
+  .foldcard .portion{color:#8a7350}
+  .foldcard .klabel{font-size:13px;color:#8a7350;letter-spacing:.1em}
+  .foldcard .kval{font-weight:800}
+  .foldcard .kval span{font-weight:700;margin-left:3px}
+  
+  .foldcard.tw .kval{color:var(--c-tw)}
+  .foldcard.jp .kval{color:var(--c-jp)}
+  .foldcard.am .kval{color:var(--c-am)}
+  .foldcard.eu .kval{color:var(--c-eu)}
+  
+  /* sizes */
+  .sz-S .foldcard{height:222px}
+  .sz-S .cat{font-size:12px}.sz-S .emoji{font-size:40px}.sz-S .name{font-size:20px}
+  .sz-S .portion{font-size:12px}.sz-S .klabel{font-size:11px}.sz-S .kval{font-size:32px}.sz-S .kval span{font-size:14px}
+  .sz-M .foldcard{height:300px}
+  .sz-M .cat{font-size:14px}.sz-M .emoji{font-size:60px}.sz-M .name{font-size:28px}
+  .sz-M .portion{font-size:16px}.sz-M .klabel{font-size:13px}.sz-M .kval{font-size:46px}.sz-M .kval span{font-size:18px}
+  .sz-L .foldcard{height:420px}
+  .sz-L .cat{font-size:17px}.sz-L .emoji{font-size:96px}.sz-L .name{font-size:42px}
+  .sz-L .portion{font-size:22px}.sz-L .klabel{font-size:15px}.sz-L .kval{font-size:62px}.sz-L .kval span{font-size:24px}
+
+  /* ===== SCORE TRACK ===== */
+  .track-intro{font-size:13px;color:#3c3020;line-height:1.85;margin-bottom:14px}
+  .track-intro b{color:var(--ink)}
+  .ring{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,86px);gap:6px}
+  .tcell{border:2px solid var(--line);border-radius:9px;background:#fff;position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px}
+  .tcell .num{font-size:24px;font-weight:800;color:#9a8556;line-height:1}
+  .tcell .slot{font-size:11px;color:#cbb98e;font-weight:700}
+  .tcell.five{border-color:#caa94e;background:#fbf3dd}
+  .tcell.five .num{color:#9a7d2a}
+  .tcell.start{background:#eaf3ea;border-color:var(--c-eu)}
+  .tcell.start .num{font-size:15px;color:var(--c-eu)}
+  .tcell.finish{background:var(--ink);border-color:var(--ink)}
+  .tcell.finish .num{color:#fff;font-size:28px}
+  .tcell.finish .slot{color:#bbab85}
+  
+  .ring-center{grid-column:2 / 8;grid-row:2 / 6;border:2px dashed var(--line);border-radius:16px;
+    background:#fdf8ee;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:16px}
+  .ring-center .rc-title{font-size:22px;font-weight:800;color:var(--c-score);letter-spacing:.04em;margin-bottom:8px}
+  .ring-center .rc-pawns{display:flex;gap:12px;margin:8px 0}
+  .ring-center .rc-pawns .mini{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:22px;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+  .ring-center .mini.m1{background:var(--c-tw)}
+  .ring-center .mini.m2{background:var(--c-jp)}
+  .ring-center .mini.m3{background:var(--c-am)}
+  .ring-center .mini.m4{background:var(--c-eu)}
+  .ring-center .rc-note{font-size:12px;color:#6b5836;line-height:1.75;max-width:380px}
+  .ring-center .rc-note b{color:var(--ink)}
+  
+  .pawnsheet-note{font-size:13px;color:#3c3020;line-height:1.85;margin-bottom:14px}
+  .pawngrid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .pawn-unit{border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
+  .pawn-unit .pu-title{font-size:12.5px;font-weight:800;color:#6b5836;margin-bottom:10px;line-height:1.6}
+  .pawn-fold{width:100%;max-width:120px;margin:0 auto;border:2px solid var(--ink);border-radius:9px;overflow:hidden}
+  .pawn-fold .face{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:2px}
+  .pawn-fold .face .em{font-size:24px;line-height:1}
+  .pawn-fold .face .nm{font-size:12px;font-weight:800;letter-spacing:.04em}
+  .pawn-fold .midline{border-top:2px dashed #fff;height:0}
+  .pawn-fold .base{height:22px;background:#efe5d2;display:flex;align-items:center;justify-content:center;
+    font-size:9px;color:#8a7350;border-top:2px dashed var(--line)}
+  .pawn-fold .face.bot{transform:rotate(180deg)}
+  .pf1 .face{background:var(--c-tw)}
+  .pf2 .face{background:var(--c-jp)}
+  .pf3 .face{background:var(--c-am)}
+  .pf4 .face{background:var(--c-eu)}
+  .pawn-note2{font-size:10.5px;color:#9a8662;margin-top:8px;line-height:1.55}
+
+  /* rules */
+  .rules h3{font-size:18px;margin:20px 0 8px;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+  .rules h3 .badge{font-size:12px;color:#fff;background:var(--c-score);border-radius:20px;padding:3px 11px;font-weight:800}
+  .rules h3.core{color:var(--c-score)}
+  .rules p,.rules li{font-size:14px;line-height:1.9;color:#3c3020}
+  .rules ol,.rules ul{padding-left:22px}
+  .rules .mode-box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;background:#fdf8ee}
+  .rules .mode-box .mh{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:5px;display:flex;align-items:center;gap:7px}
+  .rules .mode-box .mh .em{font-size:20px}
+  .rules .mode-box .tag{font-size:11px;font-weight:800;color:var(--c-jp);border:1px solid var(--c-jp);border-radius:20px;padding:2px 9px;margin-left:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+  .legend span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+  .legend i{width:16px;height:16px;border-radius:4px;display:inline-block}
+  .answers .grp{margin-bottom:14px}
+  .answers .grp .gh{font-size:15px;font-weight:800;margin-bottom:6px}
+  .answers .row{display:flex;flex-wrap:wrap;gap:7px}
+  .answers .row .it{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:#fff}
+  
+  .overlay{position:fixed;inset:0;background:rgba(40,30,15,.55);display:none;align-items:center;
+    justify-content:center;padding:18px;z-index:50;backdrop-filter:blur(3px)}
+  .overlay.on{display:flex}
+  .modal{background:#fffdf8;border-radius:20px;max-width:640px;width:100%;max-height:86vh;overflow:auto;
+    box-shadow:0 30px 70px -20px rgba(40,25,5,.5);padding:28px 26px}
+  .modal .mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .modal h2{font-size:24px;letter-spacing:.03em}
+  .modal .x{border:none;background:#efe5d2;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer;font-weight:800;color:var(--ink)}
+  .modal .rules{padding:0}
+  
+  @media print{
+    body{background:#fff}
+    .wrap>*:not(#preview){display:none}
+    #preview{display:block!important}.pvbar{display:none!important}
+    .sheet{box-shadow:none;page-break-after:always;margin:0}
+    .sheet-host{border:none;padding:0;background:#fff;overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker">環遊世界 ‧ 數字認知 ‧ 飲食覺察</span>
+    <h1>世界美食<span class="em">熱量大挑戰</span></h1>
+    <p class="sub">出國吃喝不能少，猜猜這些異國料理有幾大卡？</p>
+  </header>
+
+  <div class="panel" id="settings">
+    <h2>牌卡設定</h2>
+    <div class="grid cols2">
+      <div class="field">
+        <label>選擇美食國家 / 類別（可複選）</label>
+        <div class="chips" id="catChips">
+          <div class="chip tw" data-cat="tw" data-on="1">🇹🇼 台灣小吃</div>
+          <div class="chip jp" data-cat="jp" data-on="1">🇯🇵 日韓料理</div>
+          <div class="chip am" data-cat="am" data-on="1">🇺🇸 美式速食</div>
+          <div class="chip eu" data-cat="eu" data-on="1">🌍 歐亞異國</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>每類張數</label>
+        <select id="perCat">
+          <option value="4">每類 4 張</option>
+          <option value="6" selected>每類 6 張</option>
+          <option value="8">每類 8 張</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid cols2" style="margin-top:16px">
+      <div class="field">
+        <label>美食牌尺寸（字級大小）</label>
+        <div class="seg" id="segSize">
+          <button data-v="S">小字 (一頁8張)</button>
+          <button data-v="M" data-on="1">標準 (一頁6張)</button>
+          <button data-v="L">大字 (一頁4張)</button>
+        </div>
+        <div class="hint">長輩遊玩建議選擇「大字」，字體與圖示更清晰。</div>
+      </div>
+      <div class="field">
+        <label>亂數種子（相同種子＝相同牌組）</label>
+        <input type="number" id="seed" value="20261010">
+      </div>
+    </div>
+
+    <div class="grid cols2" style="margin-top:16px">
+      <div class="field">
+        <label>計分牌</label>
+        <label class="check"><input type="checkbox" id="incScore" checked>附上四人環遊賽道＋摺紙棋子</label>
+      </div>
+      <div class="field">
+        <label>規則頁</label>
+        <label class="check"><input type="checkbox" id="incRules" checked>PDF 一併附上玩法規則頁</label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn play" id="howBtn">📖 怎麼玩？</button>
+      <button class="btn primary" id="genBtn">產生牌卡</button>
+      <button class="btn ghost" id="reseed">隨機換一組</button>
+    </div>
+    <div class="hint">食物與熱量印在同一面；沿中線對折後熱量被遮住，只露出食物。公布答案時打開即可。</div>
+  </div>
+
+  <div id="preview">
+    <div class="pvbar">
+      <div class="nav">
+        <button id="prev">‹</button>
+        <span class="pageinfo" id="pageinfo">第 1 / 1 頁</span>
+        <button id="next">›</button>
+      </div>
+      <div class="actions" style="margin:0">
+        <button class="btn play" id="howBtn2">📖 怎麼玩？</button>
+        <button class="btn dark" id="pdfBtn">下載 PDF</button>
+        <button class="btn ghost" id="printBtn">列印</button>
+        <button class="btn ghost" id="backBtn">返回設定</button>
+      </div>
+    </div>
+    <div class="sheet-host" id="host"></div>
+  </div>
+  
+  <p class="credit">改編自：食物熱量神算牌卡</p>
+</div>
+
+<div class="overlay" id="howModal">
+  <div class="modal">
+    <div class="mtop"><h2>📖 怎麼玩？</h2><button class="x" id="howX">×</button></div>
+    <div class="rules" id="howBody"></div>
+  </div>
+</div>
+
+<script>
+const CREDIT="世界美食熱量大挑戰";
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const CATS={
+  tw:{name:"台灣小吃",ico:"🇹🇼",items:[
+    {n:"滷肉飯",p:"一小碗",e:"🍚",k:450},{n:"珍珠奶茶",p:"全糖大杯",e:"🧋",k:650},
+    {n:"臭豆腐",p:"一份(炸)",e:"🧆",k:500},{n:"小籠包",p:"一籠(8顆)",e:"🥟",k:600},
+    {n:"紅燒牛肉麵",p:"一碗",e:"🍜",k:750},{n:"炸雞排",p:"一片",e:"🍗",k:800},
+    {n:"蚵仔煎",p:"一盤",e:"🍳",k:500},{n:"大腸包小腸",p:"一組",e:"🌭",k:550}
+  ]},
+  jp:{name:"日韓料理",ico:"🇯🇵",items:[
+    {n:"豚骨拉麵",p:"一碗",e:"🍜",k:700},{n:"鮭魚握壽司",p:"兩貫",e:"🍣",k:120},
+    {n:"炸豬排定食",p:"一份",e:"🍱",k:900},{n:"韓式炸雞",p:"小份",e:"🍗",k:600},
+    {n:"辣炒年糕",p:"一份",e:"🍢",k:450},{n:"石鍋拌飯",p:"一鍋",e:"🥣",k:750},
+    {n:"章魚燒",p:"一盒(6顆)",e:"🧆",k:300},{n:"銅盤烤肉",p:"一份",e:"🥩",k:650}
+  ]},
+  am:{name:"美式速食",ico:"🇺🇸",items:[
+    {n:"起司漢堡",p:"一個",e:"🍔",k:500},{n:"大份薯條",p:"一份",e:"🍟",k:450},
+    {n:"熱狗堡",p:"一個",e:"🌭",k:350},{n:"總匯披薩",p:"兩片",e:"🍕",k:550},
+    {n:"美式炸雞",p:"兩塊",e:"🍗",k:550},{n:"巧克力布朗尼",p:"一塊",e:"🥮",k:350},
+    {n:"香草奶昔",p:"一杯",e:"🥤",k:400},{n:"肉桂捲",p:"一個",e:"🥐",k:450}
+  ]},
+  eu:{name:"歐亞異國",ico:"🌍",items:[
+    {n:"義大利肉醬麵",p:"一盤",e:"🍝",k:650},{n:"法式馬卡龍",p:"兩顆",e:"🥯",k:180},
+    {n:"打拋豬肉飯",p:"一份",e:"🍛",k:700},{n:"印度奶油咖哩",p:"配烤餅",e:"🫓",k:800},
+    {n:"墨西哥捲餅",p:"一個",e:"🌯",k:550},{n:"炸魚薯條",p:"一份",e:"🐟",k:850},
+    {n:"越式牛肉河粉",p:"一碗",e:"🍜",k:400},{n:"土耳其沙威瑪",p:"一份",e:"🥙",k:450}
+  ]}
+};
+
+let pages=[],curPage=0;
+
+function shuffle(arr,rnd){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function getCfg(){
+  const cats=[...document.querySelectorAll('#catChips .chip')].filter(c=>c.dataset.on==='1').map(c=>c.dataset.cat);
+  const perCat=+document.getElementById('perCat').value;
+  const size=document.querySelector('#segSize button[data-on="1"]').dataset.v;
+  const seed=+document.getElementById('seed').value||1;
+  const incScore=document.getElementById('incScore').checked;
+  const incRules=document.getElementById('incRules').checked;
+  return{cats,perCat,size,seed,incScore,incRules};
+}
+
+function buildCards(cfg){
+  const rnd=mulberry32(cfg.seed);const groups={};
+  cfg.cats.forEach(cat=>{
+    const pool=shuffle(CATS[cat].items,rnd).slice(0,cfg.perCat);
+    groups[cat]=pool.map(it=>({...it,cat}));
+  });
+  return groups;
+}
+
+function foldCardHTML(it){
+  const cat=CATS[it.cat];
+  return `<div class="foldcard ${it.cat}">
+    <div class="half food">
+      <span class="cat">${cat.name}</span>
+      <div class="emoji">${it.e}</div>
+      <div class="name">${it.n}</div>
+      <div class="portion">${it.p}</div>
+    </div>
+    <div class="foldline"></div><span class="foldtag">沿虛線對折</span>
+    <div class="half kcal">
+      <div class="klabel">熱量</div>
+      <div class="kval">${it.k}<span>大卡</span></div>
+    </div>
+  </div>`;
+}
+
+function chunk(arr,n){const o=[];for(let i=0;i<arr.length;i+=n)o.push(arr.slice(i,i+n));return o}
+
+function scoreSheets(){
+  const PLAYERS=[
+    {cls:'p1',who:'玩家一',em:'🧋',nm:'台'},
+    {cls:'p2',who:'玩家二',em:'🍣',nm:'日'},
+    {cls:'p3',who:'玩家三',em:'🍔',nm:'美'},
+    {cls:'p4',who:'玩家四',em:'🍝',nm:'歐'}
+  ];
+  
+  const COLS=8, ROWS=6;
+  const ring=[];
+  for(let c=1;c<=COLS;c++)ring.push([1,c]);
+  for(let r=2;r<=ROWS;r++)ring.push([r,COLS]);
+  for(let c=COLS-1;c>=1;c--)ring.push([ROWS,c]);
+  for(let r=ROWS-1;r>=2;r--)ring.push([r,1]);
+  
+  const MAX=20;
+  const labels=[];
+  labels.push({t:'起',kind:'start'});
+  for(let i=1;i<=MAX;i++)labels.push({t:String(i),kind:(i%5===0?'five':'')});
+  labels.push({t:'🏁',kind:'finish'});
+  
+  let cellsHTML='';
+  ring.forEach((pos,idx)=>{
+    const [r,c]=pos;
+    const lab=labels[idx];
+    if(!lab){
+      cellsHTML+=`<div class="tcell" style="grid-row:${r};grid-column:${c};opacity:.3"><span class="slot">·</span></div>`;
+      return;
+    }
+    const cls='tcell'+(lab.kind?' '+lab.kind:'');
+    const slot=lab.kind==='start'?'<span class="slot">出發</span>'
+             :lab.kind==='finish'?'<span class="slot">終點</span>'
+             :lab.kind==='five'?'<span class="slot">里程</span>':'';
+    cellsHTML+=`<div class="${cls}" style="grid-row:${r};grid-column:${c}">
+      <span class="num">${lab.t}</span>${slot}</div>`;
+  });
+  
+  const center=`<div class="ring-center">
+    <div class="rc-title">🏁 環遊世界賽道</div>
+    <div class="rc-pawns">
+      <div class="mini m1">🧋</div><div class="mini m2">🍣</div>
+      <div class="mini m3">🍔</div><div class="mini m4">🍝</div>
+    </div>
+    <div class="rc-note">
+      四人共用這圈賽道，各拿一色棋子放在<b>「起」格</b>。每猜中一回合（得 1 分）就把棋子<b>沿外圈往前走一格</b>，神準加倍走兩格。<b>不用加法、不用進位</b>——誰繞得最前面分數就最高。若走完和別人疊在同格，後到者<b>再往前一格</b>。先到 <b>🏁</b> 或牌猜完時最前面者即<b>熱量估算王</b>。
+    </div>
+  </div>`;
+  
+  const trackPage=`<div class="sheet">
+    <div class="sheet-head"><span class="t">🏁 四人計分賽道（環形共用）</span><span class="p">${CREDIT}</span></div>
+    <div class="track-intro"><b>玩法：</b>格子沿 A4 外圈環繞一圈，格子夠大、棋子直接站在格子裡。四人各一色，從「起」格出發，得分就往前繞。</div>
+    <div class="ring">${cellsHTML}${center}</div>
+  </div>`;
+
+  const pawns=PLAYERS.map((p,i)=>`<div class="pawn-unit">
+    <div class="pu-title">${p.who}（${p.nm}）<br>剪下→沿中線對折→底邊向後折站立</div>
+    <div class="pawn-fold pf${i+1}">
+      <div class="face top"><span class="em">${p.em}</span><span class="nm">${p.who}</span></div>
+      <div class="midline"></div>
+      <div class="face bot"><span class="em">${p.em}</span><span class="nm">${p.who}</span></div>
+      <div class="base">↑ 底邊向後折 ↑</div>
+    </div>
+    <div class="pawn-note2">折好後約一格大小，可站立在格子裡</div>
+  </div>`).join('');
+  
+  const pawnPage=`<div class="sheet">
+    <div class="sheet-head"><span class="t">🧩 摺紙計分棋子（四國代表）</span><span class="p">${CREDIT}</span></div>
+    <div class="pawnsheet-note">沿外框剪下，<b>從中央虛線對折</b>（正反兩面都看得到玩家），把最下方淺色「底邊」往後折成站立面，棋子就能<b>站在賽道格子裡</b>。四人各取一色。</div>
+    <div class="pawngrid">${pawns}</div>
+  </div>`;
+
+  return trackPage+'###SPLIT###'+pawnPage;
+}
+
+function rulesBody(cfg){
+  const legend=(cfg?cfg.cats:Object.keys(CATS)).map(c=>{
+    const col={tw:'--c-tw',jp:'--c-jp',am:'--c-am',eu:'--c-eu'}[c];
+    return `<span><i style="background:var(${col})"></i>${CATS[c].ico} ${CATS[c].name}</span>`;
+  }).join('');
+  
+  return `
+    <p>每張美食牌上半是<b>美食與份量</b>、下半是<b>熱量</b>，沿中線<b>對折</b>後熱量被藏住，只看得到美食。猜完答案再打開揭曉。</p>
+    <div class="legend">${legend}</div>
+
+    <h3 class="core"><span class="badge">主玩法</span>異國熱量神算</h3>
+    <p style="margin:4px 0 6px">2～4 人。每人取一色摺紙棋子，放在環形賽道的「起」格。</p>
+    <ol>
+      <li>把對折好的美食牌洗勻、疊成一疊放中央（只看得到美食那面）。</li>
+      <li>每回合翻開最上面一張，大家看著美食，<b>各自在心裡猜它的熱量</b>，同時把答案寫下或說出來（建議寫下，避免互相影響）。</li>
+      <li>打開卡片揭曉真實熱量。<b>猜得最接近的人贏得這一回合</b>，把自己的棋子<b>往前推一格</b>；其餘的人不動。</li>
+      <li>若兩人與答案的差距一樣近，則<b>這兩人都往前推一格</b>。</li>
+      <li>把所有美食牌猜完後，<b>棋子最前面的人就是「熱量神算王」</b>。</li>
+    </ol>
+
+    <h3>計分賽道怎麼用</h3>
+    <p>賽道格子<b>沿 A4 外圈環繞一圈</b>（像大富翁），格子夠大，摺紙棋子折好後約一格大小，<b>直接站在格子裡</b>。四人各拿一色，從「起」格出發，得分就<b>沿外圈往前走一格</b>。<b>不用加法、不用進位</b>，誰繞得最前面分數就最高。若走完和別人疊在同格，後到者<b>再往前一格</b>避免重疊。棋子用附頁摺紙模板：剪下、對折、底邊向後折即可站立。</p>
+
+    <h3>更多好玩變化</h3>
+    <div class="mode-box">
+      <div class="mh"><span class="em">🎯</span>神準加倍<span class="tag">估算</span></div>
+      若猜的數字與真值差距在 <b>50 大卡內</b>（異國料理誤差範圍較大），該回合棋子<b>往前推 2 格</b>。
+    </div>
+    <div class="mode-box">
+      <div class="mh"><span class="em">🪜</span>熱量階梯<span class="tag">排序</span></div>
+      不揭曉熱量，抽 5 張美食牌，請大家<b>只憑感覺把它們由低熱量排到高熱量</b>，再一起打開對折驗證，全對得 1 分。
+    </div>
+    <div class="mode-box">
+      <div class="mh"><span class="em">✈️</span>極限旅遊<span class="tag">策略</span></div>
+      <b>需選 2 類以上。</b>每人抽 3 張牌代表「一日吃貨行程」，加總熱量<b>不超過 1800 大卡又最接近 1800 的人獲勝</b>。
+    </div>`;
+}
+
+function rulesSheetHTML(cfg){
+  return `<div class="sheet rules">
+    <div class="sheet-head"><span class="t">🎲 怎麼玩 ‧ 遊戲規則</span><span class="p">${CREDIT}</span></div>
+    ${rulesBody(cfg)}
+  </div>`;
+}
+
+function answerHTML(groups){
+  const grps=Object.entries(groups).map(([cat,items])=>{
+    const sorted=items.slice().sort((a,b)=>a.k-b.k);
+    const row=sorted.map(it=>`<span class="it">${it.n} ${it.k}大卡</span>`).join('');
+    return `<div class="grp"><div class="gh">${CATS[cat].ico} ${CATS[cat].name}（由低到高）</div><div class="row">${row}</div></div>`;
+  }).join('');
+  return `<div class="sheet rules">
+    <div class="sheet-head"><span class="t">熱量解答頁</span><span class="p">${CREDIT}</span></div>
+    <p>各國美食熱量由低到高排序，供帶領者核對與帶領討論。</p>
+    <div class="answers">${grps}</div>
+  </div>`;
+}
+
+function render(cfg){
+  const groups=buildCards(cfg);
+  const all=[];Object.values(groups).forEach(g=>all.push(...g));
+  const per=cfg.size==='S'?8:cfg.size==='M'?6:4;
+  pages=[];
+  
+  chunk(all,per).forEach(cards=>{
+    pages.push(`<div class="sheet">
+      <div class="sheet-head"><span class="t">世界美食熱量牌（對折使用）</span><span class="p">${CREDIT}</span></div>
+      <div class="sheet-note">沿中央虛線對折，食物朝外、熱量朝內。</div>
+      <div class="foldgrid sz-${cfg.size}">${cards.map(c=>foldCardHTML(c)).join('')}</div>
+    </div>`);
+  });
+  
+  if(cfg.incScore) scoreSheets().split('###SPLIT###').forEach(p=>pages.push(p));
+  if(cfg.incRules) pages.push(rulesSheetHTML(cfg));
+  pages.push(answerHTML(groups));
+  curPage=0;showPage();
+}
+
+function showPage(){
+  document.getElementById('host').innerHTML=pages[curPage];
+  document.getElementById('pageinfo').textContent=`第 ${curPage+1} / ${pages.length} 頁`;
+}
+
+function bindSeg(id){
+  document.getElementById(id).addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    document.querySelectorAll('#'+id+' button').forEach(x=>x.dataset.on='0');b.dataset.on='1';
+  });
+}
+bindSeg('segSize');
+
+document.getElementById('catChips').addEventListener('click',e=>{
+  const c=e.target.closest('.chip');if(!c)return;
+  const on=[...document.querySelectorAll('#catChips .chip')].filter(x=>x.dataset.on==='1');
+  if(c.dataset.on==='1'&&on.length<=1)return;
+  c.dataset.on=c.dataset.on==='1'?'0':'1';
+});
+
+function openHow(){
+  document.getElementById('howBody').innerHTML=rulesBody(null);
+  document.getElementById('howModal').classList.add('on');
+}
+function closeHow(){
+  document.getElementById('howModal').classList.remove('on');
+}
+document.getElementById('howBtn').onclick=openHow;
+document.getElementById('howBtn2').onclick=openHow;
+document.getElementById('howX').onclick=closeHow;
+document.getElementById('howModal').addEventListener('click',e=>{
+  if(e.target.id==='howModal')closeHow();
+});
+
+document.getElementById('genBtn').onclick=()=>{
+  document.getElementById('settings').style.display='none';
+  document.getElementById('preview').style.display='block';
+  render(getCfg());window.scrollTo({top:0,behavior:'smooth'});
+};
+document.getElementById('reseed').onclick=()=>{
+  document.getElementById('seed').value=Math.floor(Math.random()*9e7+1e7);
+};
+document.getElementById('backBtn').onclick=()=>{
+  document.getElementById('preview').style.display='none';
+  document.getElementById('settings').style.display='block';
+};
+document.getElementById('prev').onclick=()=>{if(curPage>0){curPage--;showPage()}};
+document.getElementById('next').onclick=()=>{if(curPage<pages.length-1){curPage++;showPage()}};
+document.getElementById('printBtn').onclick=()=>window.print();
+
+document.getElementById('pdfBtn').onclick=async()=>{
+  const btn=document.getElementById('pdfBtn');btn.textContent='產生中…';
+  const {jsPDF}=window.jspdf;const pdf=new jsPDF('p','mm','a4');
+  const host=document.getElementById('host');const orig=curPage;
+  for(let i=0;i<pages.length;i++){
+    curPage=i;showPage();await new Promise(r=>setTimeout(r,60));
+    const el=host.querySelector('.sheet');
+    const cv=await html2canvas(el,{scale:2,backgroundColor:'#fff',useCORS:true});
+    const img=cv.toDataURL('image/jpeg',0.92);
+    if(i>0)pdf.addPage();
+    pdf.addImage(img,'JPEG',0,0,210,297);
+  }
+  curPage=orig;showPage();
+  pdf.save('世界美食熱量大挑戰.pdf');btn.textContent='下載 PDF';
+};
+</script>
+</body>
+</html>
